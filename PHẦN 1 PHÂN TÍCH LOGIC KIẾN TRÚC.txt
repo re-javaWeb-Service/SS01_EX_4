@@ -1,0 +1,57 @@
+PHẦN 1: PHÂN TÍCH LOGIC KIẾN TRÚC
+Để đưa ra quyết định chính xác, chúng ta cần đặt hai công nghệ lên bàn cân dưới 5 lăng kính cốt lõi:
+
+1. Hiệu suất (Performance)
+
+SOAP: Sử dụng duy nhất định dạng XML. Cấu trúc XML đi kèm các thẻ đóng/mở tường minh nhưng lại gây ra hiện tượng Overhead (béo phì dữ liệu), tiêu tốn nhiều ký tự và băng thông truyền tải. Việc đóng gói và bóc tách gói tin XML cồng kềnh khiến SOAP có tốc độ xử lý chậm hơn.
+
+
+REST: Tận dụng tối đa định dạng JSON nhẹ, tối giản bằng các cặp key: value. JSON giúp giảm thiểu kích thước payload , giúp hệ thống truyền tải cực nhanh và tốn ít băng thông.
+
+👉 Kết luận: REST vượt trội hoàn toàn về mặt hiệu suất, rất phù hợp với môi trường yêu cầu tốc độ và tải cao.
+
+2. Bảo mật (Security)
+
+SOAP: Hỗ trợ chuẩn WS-Security. Khác với việc chỉ mã hóa đường truyền (HTTPS), WS-Security cho phép mã hóa tận lõi tin nhắn (Message-level security) ngay trong phần Body của XML. Dữ liệu đi qua các server trung gian hay proxy đều không thể bị đọc trộm nếu không có chìa khóa giải mã. Ngoài ra, SOAP hỗ trợ ACID Transaction, đảm bảo các giao dịch phân tán (distributed transactions) an toàn tuyệt đối.
+
+
+REST: Thường bảo mật đường truyền qua HTTPS và xác thực bằng Token (JWT, OAuth2). Nếu dữ liệu bị giải mã tại một Proxy trung gian, nguy cơ lộ thông tin có thể xảy ra.
+
+👉 Kết luận: SOAP là "ông vua" về bảo mật giao dịch chặt chẽ, trong khi REST thiên về bảo mật gọn nhẹ cho ứng dụng giao tiếp trực tiếp.
+
+3. Độ phức tạp (Complexity) & Khả năng phát triển (Development Speed)
+
+SOAP: Rất nghiêm ngặt và phức tạp. Bắt buộc phải có file WSDL để định nghĩa cấu trúc API. Lập trình viên phải dùng công cụ tự động tạo (generate) ra các Class Java từ WSDL , cấu trúc chặt chẽ này làm chậm tốc độ phát triển và tăng độ phức tạp khi bảo trì hệ thống.
+
+
+REST: Theo phong cách kiến trúc mở, tự do và linh hoạt. Việc cấu hình, tạo URL và mapping dữ liệu diễn ra rất nhanh chóng thông qua các thư viện có sẵn (như Spring Boot và Jackson).
+
+👉 Kết luận: REST giúp đội ngũ phát triển tăng tốc dự án nhanh hơn rất nhiều so với SOAP.
+
+4. Khả năng mở rộng (Scalability) & Tích hợp (Integration)
+SOAP: Mang tính ràng buộc cao (Tight coupling). Khi tệp WSDL thay đổi, cả Server và Client đều phải cập nhật lại bộ chuyển đổi mã nguồn, gây khó khăn cho việc scale-out trên quy mô lớn.
+
+
+REST: Tuân thủ nguyên tắc Stateless (Không trạng thái). Server không lưu session của client ; mỗi request độc lập và chứa đủ thông tin. Điều này cho phép hệ thống dễ dàng mở rộng, chạy song song hàng chục server mà không lo lỗi đồng bộ dữ liệu. Đồng thời, JSON là định dạng "bản xứ" của hầu hết các nền tảng Web/Mobile hiện đại.
+
+👉 Kết luận: REST là lựa chọn tối ưu cho khả năng tích hợp đa nền tảng và mở rộng hệ thống linh hoạt.
+
+PHẦN 2: THỰC THI & ĐỀ XUẤT KIẾN TRÚC
+Từ các phân tích logic trên, tôi xin đưa ra khuyến nghị giải pháp kiến trúc phân tầng cho tập đoàn tài chính như sau:
+
+🏛️ 1. Đối với hệ thống cũ (Legacy Core Banking): Đề xuất chọn SOAP
+
+Lý do lựa chọn: * Hệ thống core-banking yêu cầu độ tin cậy tuyệt đối và tính toàn vẹn dữ liệu ở mức cao nhất. SOAP với chuẩn ACID Transaction sẽ đảm bảo các giao dịch phân tán phức tạp (như chuyển tiền liên ngân hàng, trừ tiền tài khoản này và cộng tiền tài khoản khác) diễn ra trọn vẹn, không xảy ra lỗi nửa vời.
+
+Cơ chế WS-Security giúp mã hóa thông tin tài chính nhạy cảm ngay từ cấp độ thông điệp, đáp ứng các tiêu chuẩn bảo mật nghiêm ngặt của ngành ngân hàng khi dữ liệu phải đi qua nhiều tầng hệ thống trung gian của đối tác.
+
+Hạ tầng cũ của doanh nghiệp thường đã được đồng bộ hóa với các file cấu hình WSDL chặt chẽ, việc tiếp tục duy trì SOAP giúp tránh được rủi ro "vỡ hệ thống" khi đập đi xây lại.
+
+🚀 2. Đối với hệ thống mới (Microservices): Đề xuất chọn REST
+Lý do lựa chọn:
+
+Hệ thống này hướng tới các ứng dụng Mobile App và Web App của người dùng cuối, nơi trải nghiệm mượt mà và tốc độ phản hồi tính bằng mili-giây là yếu tố sống còn. Định dạng JSON nhẹ nhàng của REST giúp tối ưu băng thông đường truyền 3G/4G/5G của thiết bị di động.
+
+Nguyên tắc Stateless phối hợp với mã xác thực JWT cho phép các service Spring Boot dễ dàng mở rộng theo chiều ngang (Scale-out) nhằm đáp ứng lượng truy cập đột biến (ví dụ: giờ cao điểm, chiến dịch khuyến mãi).
+
+Giúp đội ngũ phát triển triển khai tính năng mới (Agile/DevOps) cực nhanh nhờ sự linh hoạt, không bị bó buộc bởi các tệp cấu hình WSDL nặng nề của SOAP.
